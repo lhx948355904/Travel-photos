@@ -2,6 +2,7 @@ import { ArrowLeftOutlined, EditOutlined, MenuOutlined, SettingOutlined } from '
 import { Button, Dropdown } from 'antd'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../../store/useAuthStore'
+import '../../styles/blog.css'
 
 interface BlogHeaderProps {
   tone?: 'dark' | 'light'

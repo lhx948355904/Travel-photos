@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Button, message, Popconfirm, Spin } from "antd";
 import {
   CalendarOutlined,
@@ -14,7 +14,6 @@ import { useNavigate } from "react-router-dom";
 import FullscreenGallery from "../../components/FullscreenGallery";
 import MapView from "../../components/MapView/MapView";
 import SearchBox from "../../components/MapView/SearchBox";
-import UploadPanel from "../../components/UploadPanel";
 import {
   deleteLocation,
   getLocationDetail,
@@ -23,6 +22,9 @@ import {
 import { useAuthStore } from "../../store/useAuthStore";
 import { useMapStore } from "../../store/useMapStore";
 import type { Location } from "../../types";
+import "../../styles/map.css";
+
+const UploadPanel = lazy(() => import("../../components/UploadPanel"));
 
 const Map = () => {
   const navigate = useNavigate();
@@ -325,15 +327,19 @@ const Map = () => {
         </section>
       </main>
 
-      <UploadPanel
-        open={uploadOpen}
-        onClose={handleCloseUpload}
-        initialLng={clickPosition?.lng}
-        initialLat={clickPosition?.lat}
-        initialName={searchPoi?.name}
-        editingLocation={editingLocation}
-        onSuccess={handleUploadSuccess}
-      />
+      {uploadOpen && (
+        <Suspense fallback={<Spin fullscreen />}>
+          <UploadPanel
+            open={uploadOpen}
+            onClose={handleCloseUpload}
+            initialLng={clickPosition?.lng}
+            initialLat={clickPosition?.lat}
+            initialName={searchPoi?.name}
+            editingLocation={editingLocation}
+            onSuccess={handleUploadSuccess}
+          />
+        </Suspense>
+      )}
 
       <FullscreenGallery
         location={selectedLocation}

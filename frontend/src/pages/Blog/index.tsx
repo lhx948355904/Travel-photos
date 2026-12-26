@@ -5,6 +5,7 @@ import { Helmet } from 'react-helmet-async'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getBlogCategories, getBlogPosts, getBlogTags } from '../../api/blog'
 import BlogHeader from '../../components/BlogHeader'
+import archivePoster from '../../assets/landing/archive.webp'
 import type { BlogPage, BlogPostSummary, BlogTaxonomy } from '../../types/blog'
 import { formatBlogDate } from './utils'
 
@@ -67,7 +68,7 @@ const BlogHome = () => {
       <BlogHeader />
 
       <section className="blog-hero">
-        <img src="/landing-archive.png" alt="" aria-hidden="true" />
+        <img src={archivePoster} alt="" aria-hidden="true" />
         <div className="blog-hero-overlay" />
         <div className="blog-hero-copy">
           <span className="blog-eyebrow">PERSONAL KNOWLEDGE ARCHIVE · 2026</span>

@@ -3,10 +3,10 @@ import { HelmetProvider } from "react-helmet-async";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { useAuthStore } from "./store/useAuthStore";
 import Home from "./pages/Home";
-import Login from "./pages/Login";
-import Map from "./pages/Map";
-import VirtualList from "./pages/VirtualList";
 
+const Login = lazy(() => import("./pages/Login"));
+const Map = lazy(() => import("./pages/Map"));
+const VirtualList = lazy(() => import("./pages/VirtualList"));
 const BlogHome = lazy(() => import("./pages/Blog"));
 const BlogDetail = lazy(() => import("./pages/Blog/Detail"));
 const BlogEditor = lazy(() => import("./pages/Blog/Editor"));
@@ -17,8 +17,10 @@ const Scores = lazy(() => import("./pages/Scores"));
 const ICP_BEIAN_URL = "https://beian.miit.gov.cn/";
 const ICP_BEIAN_NUMBER = "沪ICP备2026036429号";
 
-const BlogRoute = ({ children }: { children: ReactNode }) => (
-  <Suspense fallback={<div className="route-loading">正在打开知识博客…</div>}>{children}</Suspense>
+const page = (children: ReactNode, label: string) => (
+  <Suspense fallback={<div className="route-loading">正在打开{label}…</div>}>
+    {children}
+  </Suspense>
 );
 
 const RequireBlogAdmin = ({ children }: { children: ReactNode }) => {
@@ -35,57 +37,25 @@ function App() {
       >
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/map" element={<Map />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/scores" element={<Suspense fallback={<div className="route-loading">正在打开台球比分…</div>}><Scores /></Suspense>} />
-          <Route
-            path="/blog"
-            element={
-              <BlogRoute>
-                <BlogHome />
-              </BlogRoute>
-            }
-          />
+          <Route path="/map" element={page(<Map />, "地图")} />
+          <Route path="/login" element={page(<Login />, "登录页")} />
+          <Route path="/scores" element={page(<Scores />, "台球比分")} />
+          <Route path="/blog" element={page(<BlogHome />, "知识博客")} />
           <Route
             path="/blog/manage"
-            element={
-              <RequireBlogAdmin>
-                <BlogRoute>
-                  <BlogManage />
-                </BlogRoute>
-              </RequireBlogAdmin>
-            }
+            element={<RequireBlogAdmin>{page(<BlogManage />, "知识博客")}</RequireBlogAdmin>}
           />
           <Route
             path="/blog/write"
-            element={
-              <RequireBlogAdmin>
-                <BlogRoute>
-                  <BlogEditor />
-                </BlogRoute>
-              </RequireBlogAdmin>
-            }
+            element={<RequireBlogAdmin>{page(<BlogEditor />, "知识博客")}</RequireBlogAdmin>}
           />
           <Route
             path="/blog/edit/:id"
-            element={
-              <RequireBlogAdmin>
-                <BlogRoute>
-                  <BlogEditor />
-                </BlogRoute>
-              </RequireBlogAdmin>
-            }
+            element={<RequireBlogAdmin>{page(<BlogEditor />, "知识博客")}</RequireBlogAdmin>}
           />
-          <Route
-            path="/blog/:slug"
-            element={
-              <BlogRoute>
-                <BlogDetail />
-              </BlogRoute>
-            }
-          />
-          <Route path="/virtualList" element={<VirtualList />} />
-          <Route path="/test" element={<Test />} />
+          <Route path="/blog/:slug" element={page(<BlogDetail />, "知识博客")} />
+          <Route path="/virtualList" element={page(<VirtualList />, "虚拟列表")} />
+          <Route path="/test" element={page(<Test />, "测试页")} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         <a

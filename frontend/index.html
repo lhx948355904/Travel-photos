@@ -3,20 +3,26 @@
 
 <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/png" href="/vite.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>旅行摄影地图 - Travel Photo Map</title>
+    <style>
+        /* Paint the first scene while the application downloads, only on the home route. */
+        html.home-start #root:empty {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(#0006, #0003, #0007),
+                url("/src/assets/landing/golden.webp") center / cover,
+                url("/src/assets/landing/golden-preview.webp") center / cover #493654;
+        }
+    </style>
+    <script>
+        if (location.pathname === "/") document.documentElement.classList.add("home-start");
+    </script>
 </head>
 
 <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
 </body>
-<script>
-
-</script>
-
 </html>

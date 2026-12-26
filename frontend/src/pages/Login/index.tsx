@@ -9,6 +9,7 @@ import {
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { login } from "../../api/auth";
 import { useAuthStore } from "../../store/useAuthStore";
+import "../../styles/map.css";
 
 interface LoginFormValues {
   username: string;

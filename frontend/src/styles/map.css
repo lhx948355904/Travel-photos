@@ -45,7 +45,7 @@ body:has(.login-page) {
       transparent 42%,
       rgba(0, 0, 0, 0.52)
     ),
-    url("/landing-archive.png") center / cover no-repeat #000;
+    url("../assets/landing/archive.webp") center / cover no-repeat #000;
 }
 
 .map-page::before {

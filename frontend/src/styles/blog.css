@@ -367,5 +367,3 @@ main[class^="blog-"] + .icp-footer-link {
   .blog-featured-media img { transition: none; }
   .blog-featured:hover .blog-featured-media img { transform: none; }
 }
-
-.landing-nav__links { white-space: nowrap; }

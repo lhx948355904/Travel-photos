@@ -15,16 +15,31 @@ import type { CSSProperties, ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { getLocations } from "../../api/location";
 import type { Location } from "../../types";
+import StoryBackground, { type StoryMedia } from "./StoryBackground";
+import goldenPreview from "../../assets/landing/golden-preview.webp";
+import goldenPoster from "../../assets/landing/golden.webp";
+import goldenVideo from "../../assets/landing/golden.mp4";
+import goldenPortrait from "../../assets/landing/golden-portrait.mp4";
+import profilePreview from "../../assets/landing/profile-preview.webp";
+import profilePoster from "../../assets/landing/profile.webp";
+import profileVideo from "../../assets/landing/profile.mp4";
+import profilePortrait from "../../assets/landing/profile-portrait.mp4";
+import skillsPreview from "../../assets/landing/skills-preview.webp";
+import skillsPoster from "../../assets/landing/skills.webp";
+import skillsVideo from "../../assets/landing/skills.mp4";
+import skillsPortrait from "../../assets/landing/skills-portrait.mp4";
+import deliveryPreview from "../../assets/landing/delivery-preview.webp";
+import deliveryPoster from "../../assets/landing/delivery.webp";
+import deliveryVideo from "../../assets/landing/delivery.mp4";
+import deliveryPortrait from "../../assets/landing/delivery-portrait.mp4";
 
 const VIDEO_TRANSITION_MS = 1000;
 
-interface StoryBase {
+interface StoryBase extends StoryMedia {
   label: string;
   title: string;
   heading: [string, string];
   lead: string;
-  poster: string;
-  src: string;
   panel?: StoryPanel;
 }
 
@@ -69,16 +84,20 @@ const cinematicStories: StoryBase[] = [
     title: "金色时刻",
     heading: ["鸿翔の", "摄影之旅"],
     lead: "摄影是思维的具象化，眼睛是心灵的编译器。愿你身边皆美景，事事皆好运~",
-    poster: "/landing-float-landscape-lake.png",
-    src: "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260702_081127_0992a171-d3c6-4978-8213-0ec5df8b6d63.mp4",
+    preview: goldenPreview,
+    poster: goldenPoster,
+    src: goldenVideo,
+    portrait: goldenPortrait,
   },
   {
     label: "Profile",
     title: "个人简介",
     heading: ["刘鸿翔", "前端 & 全栈"],
     lead: "熟悉前端工程化、业务系统交付和 AI 辅助开发，正在通过旅行摄影地图项目补齐接口、数据库、鉴权、对象存储与部署能力。",
-    poster: "/landing-float-landscape-coast.png",
-    src: "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260702_092026_dd05b805-ea0f-40b2-8c52-332b88502592.mp4",
+    preview: profilePreview,
+    poster: profilePoster,
+    src: profileVideo,
+    portrait: profilePortrait,
     panel: {
       type: "profile",
       contacts: [
@@ -125,8 +144,10 @@ const cinematicStories: StoryBase[] = [
     title: "技术栈",
     heading: ["技术栈", "能力画像"],
     lead: "围绕 AI 工具链、前端工程化、业务组件、全栈基础和部署链路，形成可以支撑个人项目持续迭代的开发能力。",
-    poster: "/landing-float-landscape-village.png",
-    src: "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260702_081042_df7202bf-bd80-4b2b-bbc6-1f09ba2870e9.mp4",
+    preview: skillsPreview,
+    poster: skillsPoster,
+    src: skillsVideo,
+    portrait: skillsPortrait,
     panel: {
       type: "skills",
       items: [
@@ -147,8 +168,10 @@ const cinematicStories: StoryBase[] = [
     title: "交付闭环",
     heading: ["技术框架", "交付基座"],
     lead: "保留项目运行所依赖的核心技术框架，聚焦前端、后端、数据库、对象存储、鉴权和部署这些全栈交付基础。",
-    poster: "/landing-archive.png",
-    src: "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260702_080959_4cac5234-3573-464e-a5b7-76b94b8a7d61.mp4",
+    preview: deliveryPreview,
+    poster: deliveryPoster,
+    src: deliveryVideo,
+    portrait: deliveryPortrait,
     panel: {
       type: "tech",
       sections: [
@@ -160,9 +183,6 @@ const cinematicStories: StoryBase[] = [
     },
   },
 ];
-
-const overlayImage =
-  "https://soft-zoom-63098134.figma.site/_assets/v11/0b4a435b2df2747593c43d7a1c9b4578f7d8d90c.png";
 
 const navLinks = [
   { label: "地图故事", path: "/map" },
@@ -195,7 +215,7 @@ const Home = () => {
   const navigate = useNavigate();
   const transitionTimerRef = useRef<number>();
   const [activeVideo, setActiveVideo] = useState(0);
-  const [isTransitioning, setIsTransitioning] = useState(false);
+  const [previousVideo, setPreviousVideo] = useState<number | null>(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [stats, setStats] = useState(baseStats);
 
@@ -211,14 +231,14 @@ const Home = () => {
   };
 
   const handleVideoSwitch = (index: number) => {
-    if (index === activeVideo || isTransitioning) return;
+    if (index === activeVideo || previousVideo !== null) return;
 
     window.clearTimeout(transitionTimerRef.current);
     setActiveVideo(index);
-    setIsTransitioning(true);
+    setPreviousVideo(activeVideo);
 
     transitionTimerRef.current = window.setTimeout(() => {
-      setIsTransitioning(false);
+      setPreviousVideo(null);
     }, VIDEO_TRANSITION_MS);
   };
 
@@ -257,29 +277,15 @@ const Home = () => {
     >
       <section className="landing-cinema" id="top">
         <div className="landing-video-stack" aria-hidden="true">
-          {cinematicStories.map((video, index) => (
-            <video
-              key={video.src}
-              className={`landing-video${
-                activeVideo === index ? " landing-video--active" : ""
-              }`}
-              src={video.src}
-              poster={video.poster}
-              autoPlay
-              muted
-              loop
-              playsInline
-              preload={index === 0 ? "auto" : "metadata"}
+          <StoryBackground key={activeStory.src} media={activeStory} />
+          {previousVideo !== null && (
+            <img
+              className="landing-previous-poster"
+              src={cinematicStories[previousVideo].poster}
+              alt=""
             />
-          ))}
+          )}
         </div>
-
-        <img
-          className="landing-train-overlay"
-          src={overlayImage}
-          alt=""
-          aria-hidden="true"
-        />
         <div className="landing-cinema__shade" aria-hidden="true" />
 
         <div className="landing-content">
@@ -369,7 +375,7 @@ const Home = () => {
                   key={video.src}
                   type="button"
                   className={activeVideo === index ? "is-active" : ""}
-                  disabled={isTransitioning && activeVideo !== index}
+                  disabled={previousVideo !== null && activeVideo !== index}
                   aria-pressed={activeVideo === index}
                   onClick={() => handleVideoSwitch(index)}
                 >
