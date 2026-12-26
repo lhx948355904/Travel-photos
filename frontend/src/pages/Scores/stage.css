@@ -1,5 +1,5 @@
 /* The stage owns one viewport. Only the middle of each chapter scrolls. */
-.score-cinema, body:has(.score-cinema) :is(.stage-detail, .score-photo-modal, .score-editor-modal) {
+.score-page, body:has(.score-page) :is(.stage-detail, .score-photo-modal, .score-editor-modal) {
   --score-ink: #f7f6f3;
   --score-paper: #141414;
   --score-green: #ead2aa;
@@ -8,7 +8,9 @@
   --score-line: #ffffff20;
   color-scheme: dark;
 }
-.score-cinema {
+.score-page {
+  min-height: 100dvh;
+  overflow-x: clip;
   --display: 'Instrument Serif', Georgia, serif;
   --chapter-height: min(54dvh, 565px);
   --float: cubic-bezier(.22,.72,.2,1);
@@ -16,8 +18,8 @@
   background: #000;
   font-family: system-ui, 'Microsoft YaHei', sans-serif;
 }
-.score-cinema ~ .icp-footer-link { left: 3vw; bottom: 18px; transform: none; color: #ffffff70; background: none; }
-.score-cinema:has([data-scene="0"]) ~ .icp-footer-link { visibility: hidden; }
+.score-page ~ .icp-footer-link { left: 3vw; bottom: 18px; transform: none; color: #ffffff70; background: none; }
+.score-page:has([data-scene="0"]) ~ .icp-footer-link { visibility: hidden; }
 .score-stage { position: relative; height: 100dvh; overflow: clip; overscroll-behavior: none; }
 .score-stage button { background: none; border: 0; color: inherit; padding: 0; }
 .stage-cover, .stage-room {
@@ -153,11 +155,11 @@
   font-size: 13px;
   font-weight: 400;
 }
-.stage-menu .score-nav .score-nav-active { color: var(--score-green); }
-.stage-menu .score-nav-active::after { left: auto; right: 15px; bottom: calc(50% - 2px); width: 4px; height: 4px; border-radius: 50%; }
-.stage-menu .score-nav-end { border-top: 1px solid #ffffff12; padding-top: 6px; margin-top: 6px; }
+.stage-menu .score-nav .score-nav-active { position: relative; color: var(--score-green); }
+.stage-menu .score-nav-active::after { content: ''; position: absolute; background: var(--score-green); right: 15px; bottom: calc(50% - 2px); width: 4px; height: 4px; border-radius: 50%; }
+.stage-menu .score-nav-end { display: flex; align-items: center; white-space: nowrap; border-top: 1px solid #ffffff12; padding-top: 6px; margin-top: 6px; }
 .stage-menu .score-nav-end .score-role:has(+ a) { display: none; }
-.stage-menu .score-nav-login { width: 100%; }
+.stage-menu .score-nav-login { width: 100%; gap: 8px; }
 .stage-menu .score-nav a:hover { background: #ffffff0a; color: white; }
 .stage-content { grid-row: 2; position: relative; width: min(64%, 1260px); margin-inline: auto; }
 .stage-panel {
@@ -174,7 +176,7 @@
   transform: none;
   transition: opacity .55s .24s, transform .6s var(--float) .24s, visibility 0s;
 }
-.stage-records, .score-cinema :is(.score-gallery, .score-overview, .score-overview-wrap) {
+.stage-records, .score-page :is(.score-gallery, .score-overview, .score-overview-wrap) {
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -541,15 +543,15 @@
 .stage-panel .ant-skeleton :is(.ant-skeleton-title, .ant-skeleton-paragraph li) { background-color: #ffffff12; }
 
 /* Ant Design mounts these dialogs outside the score page. */
-body:has(.score-cinema) :is(.stage-detail,.score-photo-modal,.score-editor-modal) .ant-modal-content {
+body:has(.score-page) :is(.stage-detail,.score-photo-modal,.score-editor-modal) .ant-modal-content {
   color: var(--score-ink);
   background: #151515;
   border: 1px solid var(--score-line);
   border-radius: 16px;
 }
-body:has(.score-cinema) :is(.stage-detail,.score-photo-modal,.score-editor-modal) .ant-modal-close { color: #ccc; background: #161616aa; border-radius: 50%; }
+body:has(.score-page) :is(.stage-detail,.score-photo-modal,.score-editor-modal) .ant-modal-close { color: #ccc; background: #161616aa; border-radius: 50%; }
 .stage-detail .ant-modal-body { max-height: 80dvh; overflow: auto; scrollbar-color: #ffffff36 transparent; }
-.stage-detail button, body:has(.score-cinema) .score-editor button { cursor: pointer; }
+.stage-detail button, body:has(.score-page) .score-editor button { cursor: pointer; }
 .stage-detail .score-card { padding: 24px 14px; border: none; }
 .stage-detail .score-card-main { justify-content: center; }
 .stage-detail .score-card h3 { color: inherit; font-size: 27px; }
@@ -559,18 +561,17 @@ body:has(.score-cinema) :is(.stage-detail,.score-photo-modal,.score-editor-modal
 .stage-detail .score-card-image img { max-height: 330px; }
 .stage-detail .score-card-image span { position: absolute; inset: auto 0 0; color: white; background: linear-gradient(transparent,#000b); padding: 20px 10px 10px; font-size: 12px; }
 .stage-detail :is(.score-chart-toggle,.score-card-gallery-link):hover { color: white; }
-.stage-detail .score-analysis-grid { grid-template-columns: minmax(0,1fr); }
 .stage-detail .score-chart-panel { background: #0c0c0c; }
 .stage-detail :is(h4,h5) { color: inherit; }
 .stage-detail .score-chart-legend span { overflow-wrap: anywhere; }
 .stage-detail .score-frame-pair { border-color: var(--score-line); }
-body:has(.score-cinema) .score-photo-stage { background: #080808; }
-body:has(.score-cinema) .score-photo-information { overflow: auto; overflow-wrap: anywhere; }
-body:has(.score-cinema) .score-photo-information :is(h2, p) { color: var(--score-ink); }
-body:has(.score-cinema) .score-photo-information :is(strong, span) { color: var(--score-green); }
-body:has(.score-cinema) .score-photo-admin-actions button, .stage-detail .score-card-actions button:last-child { color: #ecaa98; }
+body:has(.score-page) .score-photo-stage { background: #080808; }
+body:has(.score-page) .score-photo-information { overflow: auto; overflow-wrap: anywhere; }
+body:has(.score-page) .score-photo-information :is(h2, p) { color: var(--score-ink); }
+body:has(.score-page) .score-photo-information :is(strong, span) { color: var(--score-green); }
+body:has(.score-page) .score-photo-admin-actions button, .stage-detail .score-card-actions button:last-child { color: #ecaa98; }
 
-body:has(.score-cinema) .score-editor-modal {
+body:has(.score-page) .score-editor-modal {
   .ant-modal-header, .ant-modal-title { background: none; color: var(--score-ink); }
   .ant-modal-title { font-size: 23px; }
   :is(label, .score-image-field, .score-frame-editor-row > span) { color: #e5e3dc; }
@@ -602,10 +603,10 @@ body:has(.score-cinema) .score-editor-modal {
   .stage-strip { display: contents; }
   .stage-pair { display: flex; }
   .stage-panel .score-overview-wrap { height: min(70dvh, 560px); position: absolute; top: 50%; transform: translateY(-50%); width: 100%; }
-  .score-cinema ~ .icp-footer-link { left: 50%; transform: translateX(-50%); bottom: 6px; font-size: 10px; }
+  .score-page ~ .icp-footer-link { left: 50%; transform: translateX(-50%); bottom: 6px; font-size: 10px; }
 }
 @media (max-width: 680px) {
-  .score-cinema { --chapter-height: min(55dvh, 470px); }
+  .score-page { --chapter-height: min(55dvh, 470px); }
   .stage-menu { top: 12px; right: 12px; }
   .stage-content { width: 81%; }
   .stage-cue, .stage-rack { height: 32vw; opacity: .68; }
@@ -626,9 +627,9 @@ body:has(.score-cinema) .score-editor-modal {
   .stage-detail .score-card { padding: 18px 0; }
 }
 @media (max-height: 660px) {
-  .score-cinema { --chapter-height: 58dvh; }
+  .score-page { --chapter-height: 58dvh; }
   .stage-menu { top: 6px; }
-  .score-cinema ~ .icp-footer-link { bottom: 2px; }
+  .score-page ~ .icp-footer-link { bottom: 2px; }
 }
 @media (max-height: 510px) {
   .stage-room { grid-template-rows: 64px minmax(0,1fr) 52px; }

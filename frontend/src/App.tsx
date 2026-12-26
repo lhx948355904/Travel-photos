@@ -40,7 +40,7 @@ function App() {
           <Route path="/map" element={page(<Map />, "地图")} />
           <Route path="/login" element={page(<Login />, "登录页")} />
           <Route path="/scores" element={page(<Scores />, "台球比分")} />
-          <Route path="/scores/new" element={page(<Scores key="cinema" cinema />, "台球比分")} />
+          <Route path="/scores/new" element={<Navigate to="/scores" replace />} />
           <Route path="/blog" element={page(<BlogHome />, "知识博客")} />
           <Route
             path="/blog/manage"

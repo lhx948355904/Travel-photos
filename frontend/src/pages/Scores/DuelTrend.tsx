@@ -146,7 +146,7 @@ export default function DuelTrend({ matchup, trend, records }: {
   const index = trend.findIndex(p => p.id === (preview ?? pinned))
   const active = index < 0 ? trend.length - 1 : index
   const point = trend[active]
-  return <div className="score-overview-grid stage-scroll duel-trend">
+  return <div className="stage-scroll duel-trend">
     <div className="duel-summary">
       <Player name={matchup.first} side="first" records={records} />
       <div className="duel-result">

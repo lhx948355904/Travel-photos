@@ -1,9 +1,9 @@
 import {
-  ArrowLeftOutlined, CameraOutlined, DeleteOutlined, EditOutlined, HolderOutlined,
+  CameraOutlined, DeleteOutlined, EditOutlined,
   PlusOutlined, SwapRightOutlined,
 } from '@ant-design/icons'
 import { message, Modal, Skeleton } from 'antd'
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Helmet } from 'react-helmet-async'
 import { Link } from 'react-router-dom'
 import {
@@ -12,7 +12,6 @@ import {
 } from '../../api/scores'
 import { useAuthStore } from '../../store/useAuthStore'
 import type { ScoreGalleryEntry, ScoreGalleryInput, ScoreImage, ScoreInput, ScorePage, ScoreRecord } from '../../types/scores'
-import PosterCarousel from './PosterCarousel'
 import ScoreCharts from './ScoreCharts'
 import ScoreOverview from './ScoreOverview'
 import { frameWins } from './chartData'
@@ -79,7 +78,7 @@ const recordGalleryItem = (record: ScoreRecord, image: ScoreImage): GalleryDispl
   seed: imageSeed(image.imageKey),
 })
 
-function ScoresPage({ cinema = false }: { cinema?: boolean }) {
+function ScoresPage() {
   const [scene, setScene] = useState(0)
   const isAdmin = useAuthStore((state) => state.isAdmin)
   const [data, setData] = useState<ScorePage>(emptyPage)
@@ -104,7 +103,6 @@ function ScoresPage({ cinema = false }: { cinema?: boolean }) {
   const [selectedPortrait, setSelectedPortrait] = useState(false)
   const [order, setOrder] = useState<number[]>([])
   const [activeRecordId, setActiveRecordId] = useState<number | null>(null)
-  const [draggedRecordId, setDraggedRecordId] = useState<number | null>(null)
   const [analysisId, setAnalysisId] = useState<number | null>(null)
   const [galleryRecordId, setGalleryRecordId] = useState<number | null>(null)
   const [uploading, setUploading] = useState(false)
@@ -112,44 +110,8 @@ function ScoresPage({ cinema = false }: { cinema?: boolean }) {
   const [gallerySaving, setGallerySaving] = useState(false)
   const [maxImagesPerRecord, setMaxImagesPerRecord] = useState(1)
   const [capabilitiesLoading, setCapabilitiesLoading] = useState(true)
-  const cardStackRef = useRef<HTMLDivElement | null>(null)
-  const stackPan = useRef({ pointerId: -1, startX: 0, startScrollLeft: 0, moved: false })
-  const suppressStackClick = useRef(false)
-  const [stackDragging, setStackDragging] = useState(false)
 
   const reload = useCallback(() => setRevision((value) => value + 1), [])
-
-  const startStackPan = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.pointerType === 'touch' || event.button !== 0 || (event.target as HTMLElement).closest('button, a, input, textarea, select')) return
-    stackPan.current = {
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      startScrollLeft: event.currentTarget.scrollLeft,
-      moved: false,
-    }
-    event.currentTarget.setPointerCapture(event.pointerId)
-  }
-
-  const moveStackPan = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const pan = stackPan.current
-    if (pan.pointerId !== event.pointerId) return
-    const distance = event.clientX - pan.startX
-    if (Math.abs(distance) > 5) {
-      pan.moved = true
-      setStackDragging(true)
-      event.currentTarget.scrollLeft = pan.startScrollLeft - distance
-    }
-  }
-
-  const endStackPan = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const pan = stackPan.current
-    if (pan.pointerId !== event.pointerId) return
-    suppressStackClick.current = pan.moved
-    stackPan.current.pointerId = -1
-    setStackDragging(false)
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId)
-    window.setTimeout(() => { suppressStackClick.current = false }, 0)
-  }
 
   useEffect(() => {
     if (!isAdmin) {
@@ -426,7 +388,6 @@ function ScoresPage({ cinema = false }: { cinema?: boolean }) {
     if (secondIndex === -1) return 1
     return firstIndex - secondIndex
   }), [data.items, order])
-  const featured = orderedRecords[0]
   const activeRecord = orderedRecords.find((record) => record.id === activeRecordId)
   const galleryItems = useMemo(() => [
     ...allRecords.flatMap((record) => scoreImages(record).map((image) => recordGalleryItem(record, image))),
@@ -445,32 +406,23 @@ function ScoresPage({ cinema = false }: { cinema?: boolean }) {
   const visibleGalleryItems = galleryRecordId === null
     ? galleryItems
     : galleryItems.filter(({ record }) => record?.id === galleryRecordId)
-  const openGallery = (recordId: number | null = null) => {
+  const openGallery = (recordId: number) => {
     setGalleryRecordId(recordId)
-    if (cinema) {
-      setActiveRecordId(null)
-      setScene(2)
-      return
-    }
-    document.getElementById('score-gallery')?.scrollIntoView({
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-      block: 'start',
-    })
+    setActiveRecordId(null)
+    setScene(2)
   }
   const reorderRecords = (sourceId: number, targetId: number) => {
     if (sourceId === targetId) return
     const ids = orderedRecords.map((record) => record.id)
-    // The grid drops into a cell. The legacy deck inserts before the target card.
     const targetCell = ids.indexOf(targetId)
     ids.splice(ids.indexOf(sourceId), 1)
-    ids.splice(cinema ? targetCell : ids.indexOf(targetId), 0, sourceId)
+    ids.splice(targetCell, 0, sourceId)
     const next = [...ids, ...order.filter((id) => !ids.includes(id))]
     setOrder(next)
   }
   const wins = frameWins(form.frames)
 
   const header = <header className="score-nav">
-    {!cinema && <Link className="score-brand" to="/" aria-label="返回首页">Frame<span> & </span>Form</Link>}
     <nav aria-label="站点导航">
       <Link to="/">首页</Link>
       <Link to="/map">地图</Link>
@@ -479,22 +431,22 @@ function ScoresPage({ cinema = false }: { cinema?: boolean }) {
     </nav>
     <div className="score-nav-end">
       {isAdmin ? <span className="score-role">管理模式</span> : <span className="score-role">公开浏览</span>}
-      {!isAdmin && <Link className="score-nav-login" to={cinema ? '/login?redirect=%2Fscores%2Fnew' : '/login?redirect=%2Fscores'}>管理员登录 <SwapRightOutlined /></Link>}
+      {!isAdmin && <Link className="score-nav-login" to="/login?redirect=%2Fscores">管理员登录 <SwapRightOutlined /></Link>}
     </div>
   </header>
 
   const recordState = loading ? <div className="score-loading"><Skeleton active paragraph={{ rows: 4 }} /><Skeleton active paragraph={{ rows: 3 }} /></div>
     : error ? <div className="score-state"><h3>暂时无法载入比分</h3><p>{error}</p><button onClick={reload}>重试</button></div>
-      : !featured ? <div className="score-state"><span className="score-state-mark">○</span><h3>第一场比赛，等你来记录</h3><p>比赛结束后，管理员可以在这里留下比分、逐局得分与现场照片。</p>{isAdmin && <button onClick={() => openEditor()}>记录第一场比赛</button>}</div>
+      : !orderedRecords.length ? <div className="score-state"><span className="score-state-mark">○</span><h3>第一场比赛，等你来记录</h3><p>比赛结束后，管理员可以在这里留下比分、逐局得分与现场照片。</p>{isAdmin && <button onClick={() => openEditor()}>记录第一场比赛</button>}</div>
         : null
   const pagination = data.totalPages > 1 && <div className="score-pagination"><button disabled={page <= 1} onClick={() => setPage(page - 1)}>上一页</button><span>{page} / {data.totalPages}</span><button disabled={page >= data.totalPages} onClick={() => setPage(page + 1)}>下一页</button></div>
-  const renderCard = (record: ScoreRecord) => <ScoreCard record={record} expanded={activeRecordId === record.id} isAdmin={isAdmin} onEdit={openEditor} onDelete={onDelete}
+  const renderCard = (record: ScoreRecord) => <ScoreCard record={record} isAdmin={isAdmin} onEdit={openEditor} onDelete={onDelete}
     analysisOpen={analysisId === record.id} onToggleAnalysis={() => setAnalysisId(analysisId === record.id ? null : record.id)}
     onImageClick={(image) => { setSelectedPortrait(false); setSelectedImage(recordGalleryItem(record, image)) }}
     onGalleryClick={() => openGallery(record.id)} />
 
   const galleryTile = (item: GalleryDisplayItem) => (
-    <button className={`score-gallery-tile score-gallery-tile--${item.seed % 5}`} key={item.key}
+    <button className="score-gallery-tile" key={item.key}
       onClick={() => { setSelectedPortrait(false); setSelectedImage(item) }} aria-label={`查看 ${item.title} 的照片`}>
       <img src={item.image.imageUrl} alt={`${item.title} 的现场照片`} loading="lazy" />
       <span>{item.title}</span>
@@ -502,25 +454,24 @@ function ScoresPage({ cinema = false }: { cinema?: boolean }) {
     </button>
   )
 
-  const gallery = <section className="score-gallery" id="score-gallery" aria-labelledby="score-gallery-heading">
+  const gallery = <section className="score-gallery" aria-labelledby="score-gallery-heading">
     <div className="score-gallery-heading">
-      <div className={cinema ? 'score-visually-hidden' : undefined}><span>Match moments</span><h2 id="score-gallery-heading">比赛图库</h2></div>
+      <h2 className="score-visually-hidden" id="score-gallery-heading">比赛图库</h2>
       <div className="score-gallery-tools">
-        {!cinema && <p>{galleryRecordId === null ? `全部 ${galleryItems.length} 张现场照片` : `本场 ${visibleGalleryItems.length} 张照片`} · 点击照片查看比赛信息</p>}
         {galleryRecordId !== null && <button type="button" onClick={() => setGalleryRecordId(null)}>查看全部照片</button>}
         {isAdmin && <button className="score-gallery-add-button" type="button" onClick={openGalleryEditor}><span className="score-gallery-add-icon" aria-hidden="true">+</span>直接添加照片</button>}
       </div>
     </div>
     {overviewLoading ? <div className="score-gallery-empty"><Skeleton active paragraph={{ rows: 2 }} /></div>
       : overviewError ? <div className="score-gallery-empty"><p>图库暂时无法载入：{overviewError}</p><button type="button" onClick={reload}>重试</button></div>
-        : visibleGalleryItems.length ? <div className={`score-gallery-grid${cinema && visibleGalleryItems.length === 1 ? ' is-single' : ''}`} key={galleryRecordId}>
-          {cinema ? Array.from({ length: Math.ceil(visibleGalleryItems.length / 4) }, (_, row) => {
+        : visibleGalleryItems.length ? <div className={`score-gallery-grid${visibleGalleryItems.length === 1 ? ' is-single' : ''}`} key={galleryRecordId}>
+          {Array.from({ length: Math.ceil(visibleGalleryItems.length / 4) }, (_, row) => {
             const group = visibleGalleryItems.slice(row * 4, row * 4 + 4)
             return <div className="stage-strip" key={group[0].key}>
               <div className="stage-pair">{group.slice(0, 2).map(galleryTile)}</div>
               {group.length > 2 && <div className="stage-pair">{group.slice(2).map(galleryTile)}</div>}
             </div>
-          }) : visibleGalleryItems.map(galleryTile)}
+          })}
         </div>
           : <div className="score-gallery-empty"><CameraOutlined /><p>这里还没有比赛照片。管理员可以直接添加现场照片，不需要补填已经忘记的比分。</p>{isAdmin && <button type="button" onClick={openGalleryEditor}><span className="score-gallery-add-icon" aria-hidden="true">+</span>直接添加照片</button>}</div>}
   </section>
@@ -528,14 +479,14 @@ function ScoresPage({ cinema = false }: { cinema?: boolean }) {
   const overview = <div className="score-overview-wrap">
     {overviewLoading ? <div className="score-overview-loading"><Skeleton active paragraph={{ rows: 3 }} /></div>
       : overviewError ? <div className="score-overview-error">统计暂时无法载入：{overviewError} <button type="button" onClick={reload}>重试</button></div>
-        : allRecords.length ? <ScoreOverview records={allRecords} cinema={cinema} />
+        : allRecords.length ? <ScoreOverview records={allRecords} />
         : <div className="score-state"><h3>暂无对阵走势</h3><p>记录比赛后，即可查看胜局走势和个人胜率。</p></div>}
   </div>
 
   return (
-    <main className={cinema ? 'score-page score-cinema' : 'score-page'}>
+    <main className="score-page">
       <Helmet><title>台球比分记录 | 比赛档案</title><meta name="description" content="记录每一次对局，查看台球比赛比分与现场图片。" /></Helmet>
-      {cinema ? <ScoreStage scene={scene} onScene={setScene} header={header} gallery={gallery} overview={overview}
+      <ScoreStage scene={scene} onScene={setScene} header={header} gallery={gallery} overview={overview}
         blocked={!!activeRecord || editorOpen || galleryEditorOpen || !!selectedImage}
         records={<section className="stage-records" aria-label="比赛记录">
           {(isAdmin || order.length > 0) &&
@@ -546,64 +497,15 @@ function ScoresPage({ cinema = false }: { cinema?: boolean }) {
           {recordState || <MatchGrid key={page} records={orderedRecords} onOpen={setActiveRecordId} onReorder={reorderRecords} />}
           {pagination}
         </section>}
-      /> : <>
-        {header}
-      <div className="score-shell">
-        <PosterCarousel />
-        <section className="score-records" id="score-list" aria-labelledby="records-heading">
-          <div className="score-section-heading">
-            <div><span>Match archive</span><h2 id="records-heading">比赛记录</h2><p>真实对局，逐局留痕。</p></div>
-            <div className="score-section-actions">{!loading && !error && <span>共 {data.total} 场比赛</span>}<button className="score-gallery-link" type="button" onClick={() => openGallery()}>查看比赛图库 · {galleryItems.length} 张</button>{isAdmin && <button className="score-primary-button" onClick={() => openEditor()}><PlusOutlined /> 记录新比赛</button>}</div>
-          </div>
-          {recordState || <div className="score-result-area" aria-live="polite">
-                  <div className="score-stack-heading"><span>点击卡片展开详情，再次点击收起</span><span>按住卡片内容左右拖动浏览 · 拖动标题临时调整顺序{order.length > 0 && <button type="button" onClick={() => setOrder([])}>恢复时间倒序</button>}</span></div>
-                  <div ref={cardStackRef} className={`score-card-stack ${stackDragging ? 'is-dragging' : ''}`} aria-label="比赛记录横向列表，可按住内容左右拖动浏览" tabIndex={0}
-                    onPointerDown={startStackPan} onPointerMove={moveStackPan} onPointerUp={endStackPan} onPointerCancel={endStackPan}
-                    onKeyDown={(event) => {
-                      if (event.target !== event.currentTarget || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return
-                      event.preventDefault()
-                      cardStackRef.current?.scrollBy({ left: event.key === 'ArrowLeft' ? -280 : 280, behavior: 'smooth' })
-                    }}>
-                    {orderedRecords.map((record, index) => <div key={record.id} className={`score-stack-layer ${activeRecordId === record.id ? 'is-active' : ''}`}
-                      style={{
-                        '--stack-depth': orderedRecords.length - index,
-                        '--stack-offset': `${Math.min(index, 4) * 6}px`,
-                        '--stack-tilt': `${index === 0 ? 0 : index % 2 === 0 ? 0.3 : -0.3}deg`,
-                      } as React.CSSProperties}
-                      onClick={(event) => {
-                        if (suppressStackClick.current) return
-                        if ((event.target as HTMLElement).closest('button')) return
-                        setActiveRecordId(activeRecordId === record.id ? null : record.id)
-                      }}
-                      onDragOver={(event) => event.preventDefault()}
-                      onDrop={(event) => { event.preventDefault(); if (draggedRecordId !== null) reorderRecords(draggedRecordId, record.id); setDraggedRecordId(null) }}>
-                      <button className="score-stack-grip" type="button" draggable aria-expanded={activeRecordId === record.id}
-                        onClick={() => setActiveRecordId(activeRecordId === record.id ? null : record.id)}
-                        onDragStart={(event) => { event.dataTransfer.effectAllowed = 'move'; setDraggedRecordId(record.id) }}
-                        onDragEnd={() => setDraggedRecordId(null)}
-                        onKeyDown={(event) => { if (event.altKey && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) { event.preventDefault(); const next = orderedRecords[index + (event.key === 'ArrowLeft' ? -1 : 1)]; if (next) reorderRecords(record.id, next.id) } }}
-                        aria-label={`${record.title}，点击${activeRecordId === record.id ? '收起' : '展开'}；可拖动排序`}
-                        title="点击展开；拖动排序；Alt + 左右方向键调整顺序"><HolderOutlined /><span className="score-stack-number">NO. {String(index + 1).padStart(2, '0')}</span><span className="score-stack-title">{record.title}</span><span className="score-stack-status">{activeRecordId === record.id ? '收起' : '展开'}</span></button>
-                      {renderCard(record)}
-                    </div>)}
-                  </div>
-                  {activeRecord && activeRecord.frames.length > 0 && analysisId === activeRecord.id && <div className="score-stack-analysis"><ScoreCharts record={activeRecord} /></div>}
-                  {pagination}
-                </div>}
-        </section>
-        {gallery}
-        {featured && overview}
-        <footer className="score-footer"><Link to="/"><ArrowLeftOutlined /> 返回首页</Link><span>把精彩的对局，好好保存。</span></footer>
-      </div>
-      </>}
+      />
 
-      {cinema && <Modal className="stage-detail" open={!!activeRecord} centered footer={null} width={820}
+      <Modal className="stage-detail" open={!!activeRecord} centered footer={null} width={820}
         destroyOnHidden onCancel={() => setActiveRecordId(null)} aria-label="比赛详情">
         {activeRecord && <>
           {renderCard(activeRecord)}
           {analysisId === activeRecord.id && <ScoreCharts record={activeRecord} />}
         </>}
-      </Modal>}
+      </Modal>
 
       <Modal className={`score-photo-modal ${selectedPortrait ? 'is-portrait' : 'is-landscape'}`} open={selectedImage !== null} onCancel={() => setSelectedImage(null)} footer={null} destroyOnHidden width={1050} centered>
         {selectedImage && <div className="score-photo-detail"><div className="score-photo-stage"><img src={selectedImage.image.imageUrl} alt={`${selectedImage.title} 的现场照片`} onLoad={(event) => setSelectedPortrait(event.currentTarget.naturalHeight > event.currentTarget.naturalWidth)} /></div><div className="score-photo-information"><span>{formatDate(selectedImage.playedAt)}</span><h2>{selectedImage.title}</h2>{selectedImage.record ? <><p className="score-photo-result">{selectedImage.record.playerOne} <strong>{selectedImage.record.scoreOne} : {selectedImage.record.scoreTwo}</strong> {selectedImage.record.playerTwo}</p><p>{resultText(selectedImage.record)}</p>{selectedImage.record.venue && <p>场地 · {selectedImage.record.venue}</p>}</> : <p className="score-photo-unscored">仅保存现场影像，未记录本场比分。</p>}{selectedImage.note && <p>{selectedImage.note}</p>}{isAdmin && selectedImage.entry && <div className="score-photo-admin-actions"><button type="button" onClick={() => onDeleteGalleryEntry(selectedImage.entry!)}><DeleteOutlined /> 删除这组照片</button></div>}</div></div>}
@@ -639,14 +541,14 @@ function ScoresPage({ cinema = false }: { cinema?: boolean }) {
   )
 }
 
-function ScoreCard({ record, expanded, isAdmin, onEdit, onDelete, onImageClick, onGalleryClick, analysisOpen, onToggleAnalysis }: {
-  record: ScoreRecord; expanded: boolean; isAdmin: boolean; analysisOpen: boolean;
+function ScoreCard({ record, isAdmin, onEdit, onDelete, onImageClick, onGalleryClick, analysisOpen, onToggleAnalysis }: {
+  record: ScoreRecord; isAdmin: boolean; analysisOpen: boolean;
   onEdit: (record: ScoreRecord) => void; onDelete: (record: ScoreRecord) => void;
   onImageClick: (image: ScoreImage) => void; onGalleryClick: () => void; onToggleAnalysis: () => void;
 }) {
   const images = scoreImages(record)
   const firstImage = images[0]
-  return <article className={`score-card ${expanded && firstImage ? 'score-card--with-image' : ''}`}>
+  return <article className={`score-card ${firstImage ? 'score-card--with-image' : ''}`}>
     <div className="score-card-main">
       <div className="score-card-meta"><span>{formatDate(record.playedAt)}</span>{record.venue && <span>{record.venue}</span>}</div>
       <h3>{record.title}</h3>
@@ -655,15 +557,13 @@ function ScoreCard({ record, expanded, isAdmin, onEdit, onDelete, onImageClick, 
         <span className="score-card-divider">:</span>
         <div className={record.scoreTwo > record.scoreOne ? 'is-winner' : ''}><strong>{record.scoreTwo}</strong><span>{record.playerTwo}</span></div>
       </div>
-      <div className="score-card-bottom"><span>{resultText(record)}</span>{images.length > 0 && <span>{images.length} 张照片</span>}{expanded && record.note && <p>{record.note}</p>}</div>
-      {expanded && <>
-        {record.frames?.length ? <button className="score-chart-toggle" type="button" aria-expanded={analysisOpen} onClick={onToggleAnalysis}>{analysisOpen ? '收起逐局分析' : `查看 ${record.frames.length} 局分析`} <SwapRightOutlined /></button>
-          : <p className="score-card-no-frames">暂无逐局数据{isAdmin ? '，可编辑补录' : ''}</p>}
-        {images.length > 0 && <button className="score-card-gallery-link" type="button" onClick={onGalleryClick}>查看本场全部 {images.length} 张照片 <SwapRightOutlined /></button>}
-        {isAdmin && <div className="score-card-actions"><button onClick={() => onEdit(record)} aria-label={`编辑 ${record.title}`}><EditOutlined /> 编辑</button><button onClick={() => onDelete(record)} aria-label={`删除 ${record.title}`}><DeleteOutlined /> 删除</button></div>}
-      </>}
+      <div className="score-card-bottom"><span>{resultText(record)}</span>{images.length > 0 && <span>{images.length} 张照片</span>}{record.note && <p>{record.note}</p>}</div>
+      {record.frames?.length ? <button className="score-chart-toggle" type="button" aria-expanded={analysisOpen} onClick={onToggleAnalysis}>{analysisOpen ? '收起逐局分析' : `查看 ${record.frames.length} 局分析`} <SwapRightOutlined /></button>
+        : <p className="score-card-no-frames">暂无逐局数据{isAdmin ? '，可编辑补录' : ''}</p>}
+      {images.length > 0 && <button className="score-card-gallery-link" type="button" onClick={onGalleryClick}>查看本场全部 {images.length} 张照片 <SwapRightOutlined /></button>}
+      {isAdmin && <div className="score-card-actions"><button onClick={() => onEdit(record)} aria-label={`编辑 ${record.title}`}><EditOutlined /> 编辑</button><button onClick={() => onDelete(record)} aria-label={`删除 ${record.title}`}><DeleteOutlined /> 删除</button></div>}
     </div>
-    {expanded && firstImage && <button className="score-card-image" type="button" onClick={() => onImageClick(firstImage)}><img src={firstImage.imageUrl} alt={`${record.title} 的现场照片`} /><span>查看第一张照片</span></button>}
+    {firstImage && <button className="score-card-image" type="button" onClick={() => onImageClick(firstImage)}><img src={firstImage.imageUrl} alt={`${record.title} 的现场照片`} /><span>查看第一张照片</span></button>}
   </article>
 }
 
