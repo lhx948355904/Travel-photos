@@ -30,10 +30,15 @@ export default function ScoreStage({ scene, onScene, header, records, gallery, o
     if (!stage || blocked || menuOpen) return
     let distance = 0
     let lastWheel = 0
+    let albumLockedUntil = 0
+    let albumDistance = 0
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const lockedUntil = previousScene.current === scene || reduced ? 0 : performance.now() + 780
     previousScene.current = scene
-    let touch: { x: number; y: number; atTop: boolean; atBottom: boolean } | null = null
+    let touch: { x: number; y: number; atTop: boolean; atBottom: boolean; album: Element | null } | null = null
+    const turnPage = (album: Element, delta: number) => {
+      album.scrollBy({ top: Math.sign(delta) * album.clientHeight, behavior: reduced ? 'auto' : 'smooth' })
+    }
     const move = (delta: number) => {
       const next = scene + Math.sign(delta)
       if (next >= 0 && next < chapters.length) onScene(next)
@@ -51,10 +56,29 @@ export default function ScoreStage({ scene, onScene, header, records, gallery, o
         event.preventDefault()
         return
       }
-      if (canScroll(areaFor(event.target), delta)) {
-        distance = 0
+      const area = areaFor(event.target)
+      const inAlbum = area?.classList.contains('score-gallery-grid')
+      if (inAlbum && now < albumLockedUntil) {
+        event.preventDefault()
         return
       }
+      if (area && canScroll(area, delta)) {
+        distance = 0
+        if (inAlbum) {
+          // Native snap can swallow a wheel notch shorter than half a page.
+          event.preventDefault()
+          if (now - lastWheel > 250 || albumDistance * delta < 0) albumDistance = 0
+          lastWheel = now
+          albumDistance += delta
+          if (Math.abs(albumDistance) >= 32) {
+            turnPage(area, delta)
+            albumDistance = 0
+            albumLockedUntil = now + (reduced ? 100 : 450)
+          }
+        }
+        return
+      }
+      albumDistance = 0
       event.preventDefault()
       if (now - lastWheel > 800 || distance * delta < 0) distance = 0
       lastWheel = now
@@ -69,14 +93,18 @@ export default function ScoreStage({ scene, onScene, header, records, gallery, o
       const area = areaFor(event.target)
       touch = event.touches.length === 1 ? {
         x: finger.clientX, y: finger.clientY, atTop: !canScroll(area, -1), atBottom: !canScroll(area, 1),
+        album: area?.classList.contains('score-gallery-grid') ? area : null,
       } : null
     }
     const end = (event: TouchEvent) => {
       if (!touch) return
       const finger = event.changedTouches[0]
       const delta = touch.y - finger.clientY
-      if (Math.abs(delta) > Math.abs(touch.x - finger.clientX) && Math.abs(delta) >= stage.clientHeight * threshold
-        && (delta > 0 ? touch.atBottom : touch.atTop)) move(delta)
+      if (Math.abs(delta) > Math.abs(touch.x - finger.clientX)) {
+        const atEdge = delta > 0 ? touch.atBottom : touch.atTop
+        if (atEdge && Math.abs(delta) >= stage.clientHeight * threshold) move(delta)
+        else if (!atEdge && touch.album && Math.abs(delta) >= 40) turnPage(touch.album, delta)
+      }
       touch = null
     }
     const keys = (event: KeyboardEvent) => {
@@ -87,7 +115,8 @@ export default function ScoreStage({ scene, onScene, header, records, gallery, o
       const area = stage.querySelector('[data-current="true"] :is(.stage-scroll, .score-gallery-grid)')
       event.preventDefault()
       if (area && canScroll(area, delta)) {
-        area.scrollBy({ top: delta * (event.key.startsWith('Page') ? area.clientHeight : 70) })
+        const fullPage = event.key.startsWith('Page') || area.classList.contains('score-gallery-grid')
+        area.scrollBy({ top: delta * (fullPage ? area.clientHeight : 70) })
       } else if (!event.repeat) move(delta)
     }
     stage.addEventListener('wheel', wheel, { passive: false })

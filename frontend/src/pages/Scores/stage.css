@@ -215,8 +215,17 @@
   background: #ffffff08;
 }
 .stage-tools button:hover, .stage-panel .score-gallery-tools button:hover { background: #ffffff22; }
-.stage-tools .stage-add, .stage-panel .score-gallery-tools .score-gallery-add-button { background: var(--score-ink); color: #191919; }
-.stage-tools .stage-add:hover, .stage-panel .score-gallery-tools .score-gallery-add-button:hover { background: var(--score-green); }
+.stage-tools .stage-add { background: var(--score-ink); color: #191919; }
+.stage-tools .stage-add:hover { background: var(--score-green); }
+.stage-panel .score-gallery-tools .score-gallery-add-button {
+  padding-inline: 0;
+  border: 0;
+  background: none;
+  color: #c4bbac;
+  letter-spacing: .1em;
+  font-weight: 400;
+}
+.stage-panel .score-gallery-tools .score-gallery-add-button:hover { color: var(--score-green); }
 .stage-panel :is(.stage-scroll, .score-gallery-grid) {
   min-height: 0;
   flex: 1;
@@ -393,56 +402,114 @@
   .match-grip .anticon { right: 1%; }
 }
 
-/* Film strips follow the proportions of the original photographs. */
+/* Each scroll stop is one set of photographs from the same match. */
 .stage-panel .score-gallery-grid {
   --gutter: clamp(8px, 1vw, 18px);
-  --photo-height: max(135px, calc((100cqh - var(--gutter)) / 2));
+  --caption: clamp(48px, 7dvh, 70px);
+  --print-height: calc(100cqh - var(--caption));
   container-type: size;
-  display: flex;
-  flex-direction: column;
-  justify-content: safe center;
-  gap: var(--gutter);
-  scrollbar-color: transparent transparent;
+  touch-action: pan-x pinch-zoom;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
 }
-.stage-panel .score-gallery-grid:is(:hover, :focus-within) { scrollbar-color: #decbaa40 transparent; }
-.stage-strip, .stage-pair {
+.album-page {
+  height: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  display: grid;
+  place-items: center;
+  grid-template-columns: minmax(0, 1fr);
+}
+.album-print {
+  margin: 0;
+  width: fit-content;
+  max-width: 100%;
+  min-width: min(100%, 390px);
+}
+.album-frames {
   display: flex;
-  flex: none;
-  min-height: var(--photo-height);
+  justify-content: center;
   align-items: center;
   gap: var(--gutter);
-  justify-content: center;
 }
-.stage-pair { display: contents; }
-.stage-panel .score-gallery-tile {
-  border-radius: 0;
-  background: #0b0a09;
+.album-frames .score-gallery-tile {
+  display: block;
+  min-width: 0;
   max-width: 100%;
+  overflow: hidden;
+  cursor: zoom-in;
 }
-.stage-panel .score-gallery-tile img {
+.score-gallery-tile img {
+  display: block;
   width: auto;
-  max-width: 100%;
   height: auto;
-  max-height: var(--photo-height);
-  filter: saturate(.38) sepia(.14) brightness(.83);
-  transition: filter .55s, transform .8s var(--float);
+  max-width: 100%;
+  max-height: var(--print-height);
+  transition: transform .75s var(--float);
 }
-.stage-panel .score-gallery-tile span {
-  background: linear-gradient(transparent, #000c);
-  font-weight: 400;
-  font-size: 11px;
-  letter-spacing: .08em;
-  text-overflow: ellipsis;
+@media (hover: hover) {
+  .score-gallery-tile:hover img { transform: scale(1.018); }
+}
+.album-print figcaption {
+  height: var(--caption);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  padding-top: .4em;
+  gap: var(--gutter);
+  color: #c0b9ae;
+  font-size: clamp(11px, .87vw, 13px);
+  letter-spacing: .12em;
+  font-variant-numeric: tabular-nums;
+}
+.album-print time { white-space: nowrap; }
+.album-match, .album-match strong, .album-folio {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25em;
+}
+.album-match { color: #ddd6cb; max-width: 32cqw; }
+.album-match span, .album-title {
   overflow: hidden;
   white-space: nowrap;
-  opacity: 0;
-  transition: opacity .35s;
+  text-overflow: ellipsis;
 }
-.stage-panel .score-gallery-tile small { background: #0009; color: white; font-weight: 400; border-radius: 0; }
-.stage-panel .score-gallery-tile:is(:hover,:focus-visible) img { transform: scale(1.025); filter: none; }
-.stage-panel .score-gallery-tile:is(:hover,:focus-visible) span { opacity: 1; }
-.stage-panel .score-gallery-grid.is-single {
-  --photo-height: 100cqh;
+.album-title { max-width: 30cqw; }
+.album-match strong {
+  gap: .46em;
+  color: var(--score-green);
+  font: 400 clamp(22px, 1.7vw, 29px)/1 var(--display);
+  letter-spacing: 0;
+}
+.album-match i { width: 1px; height: .7em; background: #b99b716e; transform: rotate(22deg); }
+.album-folio { justify-self: end; gap: .9em; color: #a8a095; }
+.album-folio i { width: clamp(28px, 3vw, 56px); height: 1px; background: #c8ad845c; }
+
+@container (max-width: 580px) {
+  .album-print { width: 100%; }
+  .album-print figcaption { font-size: 10px; letter-spacing: .04em; }
+  .album-folio, .album-match { gap: .55em; }
+  .album-folio i { width: 18px; }
+  .album-match { max-width: 40cqw; }
+}
+@container (max-aspect-ratio: 1/1) {
+  .album-frames { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: center; }
+  .album-frames .score-gallery-tile:first-child,
+  .album-frames .score-gallery-tile:nth-child(2):last-child { grid-column: 1 / -1; }
+  .album-frames .score-gallery-tile:not(:only-child) img {
+    max-height: calc((var(--print-height) - var(--gutter)) / 2);
+  }
+  .album-frames:has(> :nth-child(3)) {
+    > :first-child img { max-height: calc((var(--print-height) - var(--gutter)) * .54); }
+    > :not(:first-child) img { max-height: calc((var(--print-height) - var(--gutter)) * .46); }
+    > :nth-child(2) { justify-self: end; }
+    > :nth-child(3) { justify-self: start; }
+  }
+  .album-frames:has(> :nth-child(2):last-child):not(:has(img:not(.portrait))) {
+    display: flex;
+    img { max-height: var(--print-height); }
+  }
 }
 
 /* One shared key for the score, players and plotted series. */
@@ -600,8 +667,6 @@ body:has(.score-page) .score-editor-modal {
   .stage-cue { left: 5%; }
   .stage-panel .match-grid { --columns: 2; }
   .match-ticket:nth-child(2n+3)::after { content: ''; }
-  .stage-strip { display: contents; }
-  .stage-pair { display: flex; }
   .stage-panel .score-overview-wrap { height: min(70dvh, 560px); position: absolute; top: 50%; transform: translateY(-50%); width: 100%; }
   .score-page ~ .icp-footer-link { left: 50%; transform: translateX(-50%); bottom: 6px; font-size: 10px; }
 }

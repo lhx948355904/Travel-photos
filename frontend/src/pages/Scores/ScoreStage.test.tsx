@@ -10,7 +10,7 @@ const onScene = vi.fn()
 
 function renderStage(scene: number, blocked = false) {
   act(() => root.render(<ScoreStage scene={scene} onScene={onScene} blocked={blocked} header={null}
-    records={<div className="stage-scroll" />} gallery={null} overview={null} />))
+    records={<div className="stage-scroll" />} gallery={<div className="score-gallery-grid" />} overview={null} />))
   Object.defineProperty(host.querySelector('.score-stage'), 'clientHeight', { value: 800 })
 }
 
@@ -53,6 +53,21 @@ it('leaves scrolling to the grid until it reaches an edge, then counts new movem
   expect(onScene).not.toHaveBeenCalled()
   wheel(1, '.stage-scroll')
   expect(onScene).toHaveBeenCalledWith(2)
+})
+
+it('turns a short wheel notch or arrow key into one full album page', () => {
+  renderStage(2)
+  const album = host.querySelector('.score-gallery-grid')!
+  const scrollBy = vi.fn()
+  Object.defineProperties(album, {
+    scrollHeight: { value: 1200 }, clientHeight: { value: 400 }, scrollBy: { value: scrollBy },
+  })
+  expect(wheel(100, '.score-gallery-grid')).toBe(true)
+  expect(scrollBy).toHaveBeenCalledWith({ top: 400, behavior: 'auto' })
+  album.scrollTop = 400
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }))
+  expect(scrollBy).toHaveBeenLastCalledWith({ top: -400 })
+  expect(onScene).not.toHaveBeenCalled()
 })
 
 it('allows switching from the margins and suspends stage controls during a dialog', () => {

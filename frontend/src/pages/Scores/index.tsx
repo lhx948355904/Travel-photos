@@ -20,6 +20,7 @@ import { sortScoreRecordsByPlayedAt } from './scoreOrdering'
 import './scores.css'
 import ScoreStage from './ScoreStage'
 import MatchGrid from './MatchGrid'
+import PhotoAlbum, { albumPages, type GalleryDisplayItem, recordGalleryItem } from './PhotoAlbum'
 
 const SCORE_PAGE_SIZE = 30
 const emptyPage: ScorePage = { items: [], page: 1, pageSize: SCORE_PAGE_SIZE, total: 0, totalPages: 0 }
@@ -50,33 +51,6 @@ const resultText = (record: ScoreRecord) => {
   if (record.scoreOne === record.scoreTwo) return '平局'
   return `${record.scoreOne > record.scoreTwo ? record.playerOne : record.playerTwo} 获胜`
 }
-
-type GalleryDisplayItem = {
-  key: string
-  source: 'record' | 'standalone'
-  record: ScoreRecord | null
-  entry: ScoreGalleryEntry | null
-  image: ScoreImage
-  title: string
-  playedAt: string
-  note: string | null
-  seed: number
-}
-
-const imageSeed = (imageKey: string) =>
-  [...imageKey].reduce((value, char) => (value * 31 + char.charCodeAt(0)) >>> 0, 7)
-
-const recordGalleryItem = (record: ScoreRecord, image: ScoreImage): GalleryDisplayItem => ({
-  key: `record-${record.id}-${image.imageKey}`,
-  source: 'record',
-  record,
-  entry: null,
-  image,
-  title: record.title,
-  playedAt: record.playedAt,
-  note: record.note,
-  seed: imageSeed(image.imageKey),
-})
 
 function ScoresPage() {
   const [scene, setScene] = useState(0)
@@ -389,23 +363,8 @@ function ScoresPage() {
     return firstIndex - secondIndex
   }), [data.items, order])
   const activeRecord = orderedRecords.find((record) => record.id === activeRecordId)
-  const galleryItems = useMemo(() => [
-    ...allRecords.flatMap((record) => scoreImages(record).map((image) => recordGalleryItem(record, image))),
-    ...standaloneGallery.flatMap((entry) => entry.images.map((image): GalleryDisplayItem => ({
-      key: `standalone-${entry.id}-${image.imageKey}`,
-      source: 'standalone',
-      record: null,
-      entry,
-      image,
-      title: entry.title,
-      playedAt: entry.playedAt,
-      note: entry.note,
-      seed: imageSeed(image.imageKey),
-    }))),
-  ].sort((a, b) => a.seed - b.seed), [allRecords, standaloneGallery])
-  const visibleGalleryItems = galleryRecordId === null
-    ? galleryItems
-    : galleryItems.filter(({ record }) => record?.id === galleryRecordId)
+  const pages = useMemo(() => albumPages(allRecords, standaloneGallery, galleryRecordId),
+    [allRecords, standaloneGallery, galleryRecordId])
   const openGallery = (recordId: number) => {
     setGalleryRecordId(recordId)
     setActiveRecordId(null)
@@ -445,15 +404,6 @@ function ScoresPage() {
     onImageClick={(image) => { setSelectedPortrait(false); setSelectedImage(recordGalleryItem(record, image)) }}
     onGalleryClick={() => openGallery(record.id)} />
 
-  const galleryTile = (item: GalleryDisplayItem) => (
-    <button className="score-gallery-tile" key={item.key}
-      onClick={() => { setSelectedPortrait(false); setSelectedImage(item) }} aria-label={`查看 ${item.title} 的照片`}>
-      <img src={item.image.imageUrl} alt={`${item.title} 的现场照片`} loading="lazy" />
-      <span>{item.title}</span>
-      {item.source === 'standalone' && <small>仅影像</small>}
-    </button>
-  )
-
   const gallery = <section className="score-gallery" aria-labelledby="score-gallery-heading">
     <div className="score-gallery-heading">
       <h2 className="score-visually-hidden" id="score-gallery-heading">比赛图库</h2>
@@ -464,15 +414,10 @@ function ScoresPage() {
     </div>
     {overviewLoading ? <div className="score-gallery-empty"><Skeleton active paragraph={{ rows: 2 }} /></div>
       : overviewError ? <div className="score-gallery-empty"><p>图库暂时无法载入：{overviewError}</p><button type="button" onClick={reload}>重试</button></div>
-        : visibleGalleryItems.length ? <div className={`score-gallery-grid${visibleGalleryItems.length === 1 ? ' is-single' : ''}`} key={galleryRecordId}>
-          {Array.from({ length: Math.ceil(visibleGalleryItems.length / 4) }, (_, row) => {
-            const group = visibleGalleryItems.slice(row * 4, row * 4 + 4)
-            return <div className="stage-strip" key={group[0].key}>
-              <div className="stage-pair">{group.slice(0, 2).map(galleryTile)}</div>
-              {group.length > 2 && <div className="stage-pair">{group.slice(2).map(galleryTile)}</div>}
-            </div>
-          })}
-        </div>
+        : pages.length ? <PhotoAlbum key={galleryRecordId} pages={pages} onOpen={item => {
+          setSelectedPortrait(false)
+          setSelectedImage(item)
+        }} />
           : <div className="score-gallery-empty"><CameraOutlined /><p>这里还没有比赛照片。管理员可以直接添加现场照片，不需要补填已经忘记的比分。</p>{isAdmin && <button type="button" onClick={openGalleryEditor}><span className="score-gallery-add-icon" aria-hidden="true">+</span>直接添加照片</button>}</div>}
   </section>
 
