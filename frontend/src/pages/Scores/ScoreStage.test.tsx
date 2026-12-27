@@ -43,6 +43,26 @@ it('switches at 15% of viewport height and resets when the wheel reverses', () =
   expect(onScene).toHaveBeenCalledWith(1)
 })
 
+it('closes with the dedication, stops there and allows a return to the trends', () => {
+  renderStage(3)
+  const letter = host.querySelector<HTMLElement>('.stage-epilogue')!
+  expect(letter.inert).toBe(true)
+  wheel(119)
+  expect(onScene).not.toHaveBeenCalled()
+  wheel(1)
+  expect(onScene).toHaveBeenCalledWith(4)
+
+  renderStage(4)
+  expect(letter.inert).toBe(false)
+  expect(letter.getAttribute('data-current')).toBe('true')
+  expect(host.querySelector('[aria-live]')?.textContent).toBe('一年又一年')
+  wheel(200)
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown' }))
+  expect(onScene).toHaveBeenCalledTimes(1)
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageUp' }))
+  expect(onScene).toHaveBeenLastCalledWith(3)
+})
+
 it('leaves scrolling to the grid until it reaches an edge, then counts new movement', () => {
   renderStage(1)
   const grid = host.querySelector('.stage-scroll')!

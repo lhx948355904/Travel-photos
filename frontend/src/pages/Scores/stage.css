@@ -77,7 +77,9 @@
   pointer-events: none;
   filter: saturate(.62) contrast(1.06);
   opacity: .56;
+  transition: opacity .65s ease;
 }
+.score-stage[data-scene="4"] :is(.stage-cue, .stage-rack) { opacity: 0; }
 /* The narrow band follows the shaft. Only the foot of each prop lights the felt. */
 .stage-cue {
   left: 9%;
@@ -705,6 +707,86 @@ body:has(.score-page) .score-editor-modal {
   .duel-player, .duel-result { gap: 3px; }
   .duel-player strong { font-size: 30px; }
   .duel-viewport { min-height: 108px; }
+}
+/* The closing letter takes the full stage, leaving the menu accessible. */
+.stage-epilogue {
+  display: flex;
+  isolation: isolate;
+  background: #000;
+  transform: none;
+}
+.stage-panel .epilogue-layout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  align-content: safe center;
+  padding: 62px max(12vw, (100vw - 1300px) / 2) 54px;
+  overflow-x: hidden;
+}
+.epilogue-letter {
+  z-index: 1;
+  width: max-content;
+  max-width: min(56vw, calc(100vw - 32px));
+  justify-self: center;
+  color: #d3cbc0;
+  font: 400 clamp(15px, min(1.2vw, 2.1dvh), 21px)/2.08 'Songti SC', 'Noto Serif SC', SimSun, serif;
+  letter-spacing: .076em;
+}
+.epilogue-letter h2 {
+  margin: 0 0 .9em;
+  color: #f1e2c7;
+  font: 400 2.65em/1.35 'Songti SC', 'Noto Serif SC', SimSun, serif;
+  letter-spacing: .24em;
+}
+.epilogue-letter p { margin: 0; }
+.epilogue-letter p + p { margin-top: 1.04em; }
+.epilogue-letter .epilogue-invite {
+  margin-top: 1.55em;
+  color: var(--score-green);
+  font: 400 1.4em/1.5 'Kaiti SC', STKaiti, KaiTi, 'Noto Serif SC', serif;
+  letter-spacing: .12em;
+}
+.epilogue-pair {
+  width: min(65vw, 115dvh, 1130px);
+  max-width: none;
+  justify-self: center;
+  pointer-events: none;
+  user-select: none;
+  mask-image: linear-gradient(90deg, transparent, #000 23% 78%, transparent);
+}
+@media (max-width: 1030px) {
+  .stage-panel .epilogue-layout { padding-inline: 7vw; }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .stage-panel .epilogue-layout { grid-template-columns: minmax(0, 1fr); padding: 64px 0 36px; }
+  .epilogue-letter {
+    max-width: calc(100vw - 32px);
+    font-size: clamp(13px, min(4.15vw, 2.04dvh), 19px);
+    line-height: 1.93;
+    letter-spacing: .043em;
+  }
+  .epilogue-letter h2 { font-size: 2.22em; margin-bottom: .72em; }
+  .epilogue-letter p + p { margin-top: .9em; }
+  .epilogue-letter .epilogue-invite { margin-top: 1.25em; }
+  .epilogue-pair { width: min(111vw, 49dvh); }
+}
+@media (max-height: 570px) and (orientation: landscape) {
+  .stage-panel .epilogue-layout { padding: min(7dvh, 32px) 6vw; }
+  .epilogue-letter { font-size: clamp(12px, min(1.9vw, 3.4dvh), 15px); line-height: 1.7; letter-spacing: .03em; }
+  .epilogue-letter h2 { font-size: 2em; margin-bottom: .5em; }
+  .epilogue-letter p + p { margin-top: .65em; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stage-epilogue[data-current="true"] :is(.epilogue-letter > *, .epilogue-pair) {
+    animation: score-recall 1.25s var(--float) both;
+    animation-delay: .35s;
+  }
+  .stage-epilogue[data-current="true"] .epilogue-letter p { animation-delay: .67s; }
+  .stage-epilogue[data-current="true"] .epilogue-letter .epilogue-invite { animation-delay: 1.35s; }
+}
+@keyframes score-recall {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .score-stage *, .stage-panel[data-current="true"] { transition: none; }

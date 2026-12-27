@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import './stage.css'
 
-const chapters = ['开场', '比赛记录', '比赛图库', '对阵走势']
+const chapters = ['开场', '比赛记录', '比赛图库', '对阵走势', '一年又一年']
+const epilogue = chapters.length - 1
 const threshold = 0.15
 
 function canScroll(area: Element | null, delta: number) {
@@ -166,6 +167,19 @@ export default function ScoreStage({ scene, onScene, header, records, gallery, o
             {panel}
           </div>)}
       </div>
+      <section className="stage-panel stage-epilogue" data-current={scene === epilogue}
+        ref={node => { if (node) node.inert = scene !== epilogue }} aria-labelledby="epilogue-title">
+        <div className="stage-scroll epilogue-layout">
+          <div className="epilogue-letter">
+            <h2 id="epilogue-title">{chapters[epilogue]}</h2>
+            <p>人生难得三两挚友，<br />闲聊雅致，同进退共精进。</p>
+            <p>相伴于一段人生旅途，<br />沉醉于一段共同爱好，此乃人生幸事。</p>
+            <p>忽而惊觉一年又一年，<br />与徐哥的台球之旅已有三年有余，</p>
+            <p className="epilogue-invite">填满了一段美好的金色回忆。</p>
+          </div>
+          <img className="epilogue-pair" alt="暖光下，黑八与白球并肩而立" src="/scores/together.webp" />
+        </div>
+      </section>
       <span className="score-visually-hidden" aria-live="polite">{chapters[scene]}</span>
     </div>
   </div>
