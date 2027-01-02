@@ -8,7 +8,7 @@ import { Helmet } from 'react-helmet-async'
 import { Link } from 'react-router-dom'
 import {
   createScore, createScoreGalleryEntry, deleteScore, deleteScoreGalleryEntry,
-  getScoreCapabilities, getScoreGallery, getScores, updateScore, uploadScoreImage,
+  getScoreAdminCapabilities, getScoreGallery, getScores, updateScore, uploadScoreImage,
 } from '../../api/scores'
 import { useAuthStore } from '../../store/useAuthStore'
 import type { ScoreGalleryEntry, ScoreGalleryInput, ScoreImage, ScoreInput, ScorePage, ScoreRecord } from '../../types/scores'
@@ -54,7 +54,7 @@ const resultText = (record: ScoreRecord) => {
 
 function ScoresPage() {
   const [scene, setScene] = useState(0)
-  const isAdmin = useAuthStore((state) => state.isAdmin)
+  const token = useAuthStore((state) => state.token)
   const [data, setData] = useState<ScorePage>(emptyPage)
   const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(true)
@@ -82,24 +82,25 @@ function ScoresPage() {
   const [uploading, setUploading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [gallerySaving, setGallerySaving] = useState(false)
-  const [maxImagesPerRecord, setMaxImagesPerRecord] = useState(1)
-  const [capabilitiesLoading, setCapabilitiesLoading] = useState(true)
+  const [hadToken] = useState(!!token)
+  const [check, setCheck] = useState<{ token: string; maxImagesPerRecord: number | null } | null>(null)
+  const capabilitiesLoading = !!token && check?.token !== token
+  const isAdmin = !!token && check?.token === token && check.maxImagesPerRecord !== null
+  const maxImagesPerRecord = check?.maxImagesPerRecord ?? 1
 
   const reload = useCallback(() => setRevision((value) => value + 1), [])
 
   useEffect(() => {
-    if (!isAdmin) {
-      setCapabilitiesLoading(false)
-      return
-    }
-    let active = true
-    setCapabilitiesLoading(true)
-    getScoreCapabilities()
-      .then((result) => { if (active) setMaxImagesPerRecord(Math.max(1, Math.min(result.maxImagesPerRecord, 20))) })
-      .catch(() => { if (active) setMaxImagesPerRecord(1) })
-      .finally(() => { if (active) setCapabilitiesLoading(false) })
-    return () => { active = false }
-  }, [isAdmin])
+    if (!token || !capabilitiesLoading) return
+    const controller = new AbortController()
+    getScoreAdminCapabilities(controller.signal)
+      .then((result) => {
+        if (controller.signal.aborted) return
+        setCheck({ token, maxImagesPerRecord: Math.max(1, Math.min(result.maxImagesPerRecord, 20)) })
+      })
+      .catch(() => { if (!controller.signal.aborted) setCheck({ token, maxImagesPerRecord: null }) })
+    return () => controller.abort()
+  }, [token, capabilitiesLoading])
 
   useEffect(() => {
     let active = true
@@ -388,9 +389,13 @@ function ScoresPage() {
       <Link to="/blog">博客</Link>
       <span className="score-nav-active" aria-current="page">比分</span>
     </nav>
-    <div className="score-nav-end">
-      {isAdmin ? <span className="score-role">管理模式</span> : <span className="score-role">公开浏览</span>}
-      {!isAdmin && <Link className="score-nav-login" to="/login?redirect=%2Fscores">管理员登录 <SwapRightOutlined /></Link>}
+    <div className="score-nav-end" aria-live="polite">
+      {isAdmin && <span className="score-role">管理模式</span>}
+      {capabilitiesLoading && <span className="score-role">正在验证登录…</span>}
+      {token && !capabilitiesLoading && !isAdmin && <button type="button" className="score-role" onClick={() => setCheck(null)}>验证失败，重试</button>}
+      {!token && <Link className="score-nav-login" to="/login?redirect=%2Fscores">
+        {hadToken ? '登录已过期，去登录' : '管理员登录'} <SwapRightOutlined />
+      </Link>}
     </div>
   </header>
 

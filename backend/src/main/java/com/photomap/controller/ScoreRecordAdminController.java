@@ -2,6 +2,7 @@ package com.photomap.controller;
 
 import com.photomap.common.ApiResponse;
 import com.photomap.dto.CosUploadResponse;
+import com.photomap.dto.ScoreCapabilitiesVO;
 import com.photomap.dto.ScoreGalleryEntryRequest;
 import com.photomap.dto.ScoreGalleryEntryVO;
 import com.photomap.dto.ScoreRecordRequest;
@@ -14,6 +15,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -30,6 +32,11 @@ public class ScoreRecordAdminController {
     private final ScoreRecordService service;
     private final ScoreGalleryService galleryService;
     private final CosStsService cosStsService;
+
+    @GetMapping("/capabilities")
+    public ApiResponse<ScoreCapabilitiesVO> capabilities() {
+        return ApiResponse.success(new ScoreCapabilitiesVO(ScoreRecordRequest.MAX_IMAGES_PER_RECORD));
+    }
 
     @PostMapping
     public ApiResponse<ScoreRecordVO> create(@Valid @RequestBody ScoreRecordRequest request,

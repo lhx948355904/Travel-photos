@@ -74,6 +74,18 @@ class ScoreRecordRouteTest {
     }
 
     @Test
+    void scoreAdminCapabilitiesRequireACurrentLogin() throws Exception {
+        String url = "/api/admin/scores/capabilities";
+        String expired = "Bearer " + jwtService.createToken(ownerService.getOwnerId(), "admin", -1);
+        mockMvc.perform(get(url)).andExpect(status().isUnauthorized());
+        mockMvc.perform(get(url).header("Authorization", expired))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get(url).header("Authorization", adminToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.maxImagesPerRecord").value(20));
+    }
+
+    @Test
     void adminCanCreateFilterUpdateAndDeleteWithoutImage() throws Exception {
         String token = adminToken();
         String body = mockMvc.perform(post("/api/admin/scores")

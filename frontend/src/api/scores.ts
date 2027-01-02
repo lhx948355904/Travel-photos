@@ -4,8 +4,8 @@ import type { ScoreGalleryEntry, ScoreGalleryInput, ScoreInput, ScorePage, Score
 export const getScores = (params: { page: number; pageSize: number; q?: string; month?: string }) =>
   request.get<never, ScorePage>('/scores', { params })
 
-export const getScoreCapabilities = () =>
-  request.get<never, { maxImagesPerRecord: number }>('/scores/capabilities')
+export const getScoreAdminCapabilities = (signal: AbortSignal) =>
+  request.get<never, { maxImagesPerRecord: number }>('/admin/scores/capabilities', { signal })
 
 export const getScoreGallery = () =>
   request.get<never, ScoreGalleryEntry[]>('/scores/gallery')
